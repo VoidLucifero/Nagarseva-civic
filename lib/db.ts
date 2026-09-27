@@ -189,7 +189,15 @@ export async function loginOrRegisterUser(
     return user
   }
 
-  const effectiveId = authUid || auth.currentUser?.uid || `user-${Date.now()}`
+  const resolvedUid = authUid || auth.currentUser?.uid
+  if (!resolvedUid && isOfficial) {
+    // Never mint a throwaway user-<timestamp> ID for officials: the client-side
+    // stale-cache purge treats that pattern as a legacy pre-unification ID and
+    // destroys the officer's session (cookie rewrite), which locks them out of
+    // /official-dashboard. Fail loudly so the client retries with a real UID.
+    throw new Error('Officer registration needs an active session. Please reload the page and try again.')
+  }
+  const effectiveId = resolvedUid || `user-${Date.now()}`
 
   const newUser: UserRecord = {
     id: effectiveId,

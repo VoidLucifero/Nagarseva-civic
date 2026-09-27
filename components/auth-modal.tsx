@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { UserRecord } from '@/lib/db'
 import { saveClientUser } from '@/lib/client-storage'
-import { auth } from '@/lib/firebase'
+import { auth, ensureAnonymousAuth } from '@/lib/firebase'
 import { DissolvingIntro } from '@/components/dissolving-intro'
 
 export function AuthModal({
@@ -71,10 +71,16 @@ export function AuthModal({
 
     if (mode === 'official') {
       try {
+        // Race-condition guard: the silent anonymous session may not exist yet on
+        // fast submits (auth.currentUser can still be null). Resolve it first so we
+        // always register the officer under their real Firebase Auth UID — never a
+        // throwaway user-<timestamp> ID (the stale-cache purge destroys those).
+        const anonUser = await ensureAnonymousAuth()
+        const activeAuthUid = anonUser?.uid || auth.currentUser?.uid
         const res = await fetch('/api/auth/officer-login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: phone.trim(), code: code.trim() }),
+          body: JSON.stringify({ phone: phone.trim(), code: code.trim(), authUid: activeAuthUid }),
         })
 
         const data = await res.json()

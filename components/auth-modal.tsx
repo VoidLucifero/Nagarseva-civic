@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { UserRecord } from '@/lib/db'
 import { saveClientUser } from '@/lib/client-storage'
-import { auth, ensureAnonymousAuth } from '@/lib/firebase'
+import { doc, setDoc } from 'firebase/firestore'
+import { auth, ensureAnonymousAuth, firestore } from '@/lib/firebase'
 import { DissolvingIntro } from '@/components/dissolving-intro'
 
 export function AuthModal({
@@ -90,6 +91,10 @@ export function AuthModal({
 
         if (data.user) {
           saveClientUser(data.user)
+          const targetUid = data.user.id || activeAuthUid || auth.currentUser?.uid
+          if (targetUid) {
+            setDoc(doc(firestore, 'users', targetUid), data.user, { merge: true }).catch(() => {})
+          }
         }
 
         toast.success('Officer Access Verified!', {

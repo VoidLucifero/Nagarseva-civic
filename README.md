@@ -1,3 +1,4 @@
+this project is devoloped by two members
 # NagarSeva / CivicFix — Project Documentation
 
 **NagarSeva** (powered by **CivicFix**) is a Next.js full-stack civic complaint reporting and resolution platform designed for citizens and municipal government officials.
